@@ -59,5 +59,5 @@
   global.CE = global.CE || {};
   global.CE.Store = Store;
   global.CE.Money = Money;
-  global.CE.SCHEMA_VERSION = 1;
+  global.CE.SCHEMA_VERSION = 2;
 })(window);

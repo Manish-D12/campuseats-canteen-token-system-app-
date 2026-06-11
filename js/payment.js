@@ -17,19 +17,24 @@
     const user = Auth.currentUser();
     let chosenMethod = "wallet"; // default
 
+    const PayLater = global.CE.PayLater;
+
     const renderOptions = () => {
       const wb = Wallet.balance(user.id);
+      const plElig = PayLater.eligibility(t.totalPaise, user.id);
       const opts = el("div", { class: "pay-options" });
       [
-        { id: "wallet", label: "Campus Wallet", meta: `Balance ${Money.fmt(wb)}`, disabled: wb < t.totalPaise },
+        { id: "wallet", label: "Campus Wallet", meta: wb < t.totalPaise ? `Balance ${Money.fmt(wb)} · insufficient` : `Balance ${Money.fmt(wb)}`, disabled: wb < t.totalPaise },
         { id: "upi", label: "UPI", meta: VPA, disabled: false },
         { id: "cash", label: "Cash at counter", meta: "Pay when collecting", disabled: false },
+        { id: "later", label: plElig.ok ? "Pay Later" : "Pay Later 🔒", meta: plElig.ok ? "Settle within 3 days" : plElig.reason, disabled: !plElig.ok, title: plElig.ok ? "" : plElig.reason },
       ].forEach((o) => {
         const btn = el(
           "button",
           {
             class: `pay-opt ${chosenMethod === o.id ? "active" : ""}`,
             disabled: o.disabled,
+            title: o.title || "",
             onClick: () => {
               chosenMethod = o.id;
               redraw();
@@ -37,13 +42,19 @@
           },
           [
             el("div", { class: "label" }, o.label),
-            el("div", { class: "meta" }, o.meta + (o.disabled ? " · insufficient" : "")),
+            el("div", { class: "meta" }, o.meta),
           ]
         );
         opts.appendChild(btn);
       });
       return opts;
     };
+
+    // Warning shown only when Pay Later is the selected method.
+    const renderLaterWarning = () =>
+      chosenMethod === "later"
+        ? el("div", { class: "pl-warn" }, "You have 3 days to pay. Non-payment locks your account.")
+        : null;
 
     const summary = el("div", { class: "col gap-1", style: "margin-bottom: 16px;" }, [
       el("div", { class: "row between" }, [el("span", { class: "muted" }, "Items"), el("span", { class: "tnum" }, String(cart.items.reduce((a, x) => a + x.qty, 0)))]),
@@ -55,10 +66,12 @@
     ]);
 
     const optsMount = el("div");
+    const warnMount = el("div");
     const body = el("div", { class: "col gap-4" }, [
       summary,
       el("h3", { class: "display h3" }, "Payment method"),
       optsMount,
+      warnMount,
       el("p", { class: "muted", style: "font-size:12px;" }, "This is a mock checkout. UPI/cash flows show a confirmation step only."),
     ]);
 
@@ -75,6 +88,9 @@
     const redraw = () => {
       optsMount.innerHTML = "";
       optsMount.appendChild(renderOptions());
+      warnMount.innerHTML = "";
+      const w = renderLaterWarning();
+      if (w) warnMount.appendChild(w);
     };
     redraw();
   }
@@ -91,6 +107,11 @@
       // Show fake confirm step.
       closeModal();
       mockUpiConfirm(() => finalize(user, method, t, cart, () => {}, container));
+    } else if (method === "later") {
+      // Re-check eligibility at confirm time, then place on credit.
+      const elig = global.CE.PayLater.eligibility(t.totalPaise, user.id);
+      if (!elig.ok) { toast(elig.reason, "warn"); return; }
+      finalize(user, method, t, cart, closeModal, container);
     } else {
       // cash — just confirm and place.
       finalize(user, method, t, cart, closeModal, container);
@@ -136,10 +157,16 @@
       subPaise: t.subPaise,
       servicePaise: t.servicePaise,
       payMethod: method,
-      payStatus: method === "cash" ? "due" : "paid",
+      payStatus: (method === "cash" || method === "later") ? "due" : "paid",
       status: "pending", // pending → preparing → ready → collected
       createdAt: Date.now(),
     };
+
+    // Pay Later places the order on credit — record the 3-day debt.
+    if (method === "later") {
+      global.CE.PayLater.create(user.id, t.totalPaise, order.id);
+      global.CE.UI.Notif.add(user.id, `Pay Later: ${Money.fmt(t.totalPaise)} due in 3 days.`);
+    }
 
     // Decrement stock per item.
     const menu = Store.get("menu", []);
@@ -163,6 +190,8 @@
     global.CE.UI.Notif.add(user.id, `Token ${tokenId} booked for ${order.slot}.`);
     closeModal();
     toast("Token booked!", "ok");
+    // One-shot flag so the token screen celebrates only this fresh order.
+    global.CE._celebrateOrderId = order.id;
     // Route to the token detail view via hash router.
     location.hash = `#/order/${order.id}`;
   }

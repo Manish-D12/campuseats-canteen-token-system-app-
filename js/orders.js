@@ -110,6 +110,20 @@
   }
 
   // ---------- token detail view ----------
+  // One satisfying confetti pop — green + white + brand copper. Fires once, no loop.
+  function celebrate() {
+    if (typeof confetti !== "function") return;
+    const colors = ["#2F6F4E", "#FFFFFF", "#B8552B"];
+    confetti({
+      particleCount: 120,
+      spread: 70,
+      startVelocity: 45,
+      origin: { y: 0.35 },
+      colors,
+      disableForReducedMotion: true,
+    });
+  }
+
   function renderToken(container, orderId) {
     const o = Store.get("orders", []).find((x) => x.id === orderId);
     if (!o) {
@@ -153,6 +167,12 @@
     container.appendChild(tokenCard);
     Tokens.renderQR(qrMount, Tokens.qrPayload(o), 160);
 
+    // Celebrate a freshly-placed order with a single confetti burst (campus colors).
+    if (global.CE._celebrateOrderId === o.id) {
+      delete global.CE._celebrateOrderId;
+      celebrate();
+    }
+
     // Item summary + total
     const summary = el("div", { class: "card", style: "margin-top: 16px;" }, [
       el("h3", { class: "display h3", style: "margin-bottom: 12px;" }, "Order summary"),
@@ -187,6 +207,13 @@
     );
   }
 
+  // Clear a Pay Later debt tied to this order (used when an order is cancelled).
+  function clearLaterDebtFor(o) {
+    if (o.payMethod !== "later") return;
+    const d = global.CE.PayLater.get(o.userId);
+    if (d && d.orderId === o.id) global.CE.PayLater.clear(o.userId);
+  }
+
   async function cancelOrder(o, container) {
     const ok = await global.CE.UI.confirm("Cancel this order? Any wallet payment is refunded.", { okLabel: "Cancel order", danger: true });
     if (!ok) return;
@@ -198,6 +225,8 @@
     Store.set("orders", orders);
     // Refund wallet, restock items.
     if (o.payMethod === "wallet") Wallet.topUp(o.userId, o.totalPaise);
+    // A cancelled Pay Later order clears its outstanding debt.
+    clearLaterDebtFor(o);
     const menu = Store.get("menu", []);
     o.items.forEach((ci) => {
       const m = menu.find((x) => x.id === ci.id);

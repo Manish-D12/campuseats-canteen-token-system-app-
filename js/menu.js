@@ -105,11 +105,38 @@
   function render(container, { onAdd }) {
     container.innerHTML = "";
 
+    // Pay Later gate: a locked account sees the lock screen instead of the menu.
+    const user = global.CE.Auth.currentUser();
+    const PayLater = global.CE.PayLater;
+    if (user && PayLater.isLocked(user.id)) {
+      PayLater.renderLockScreen(container, user.id);
+      return;
+    }
+
     // section head + rush indicator (lives on menu page).
+    const refreshBtn = el(
+      "button",
+      {
+        class: "icon-btn refresh-stock",
+        type: "button",
+        title: "Refresh stock",
+        "aria-label": "Refresh stock",
+        onClick: () => {
+          global.CE.Seed.randomizeStock();
+          renderGrid();
+          global.CE.UI.toast("Stock updated", "ok", 1600);
+        },
+      },
+      "↻"
+    );
+
     const head = el("div", { class: "section-head" }, [
-      el("div", {}, [
-        el("h1", { class: "display h1" }, "Today's menu"),
-        el("p", { class: "sub" }, "Pre-order, pay, and grab your token."),
+      el("div", { class: "row gap-2" }, [
+        el("div", {}, [
+          el("h1", { class: "display h1" }, "Today's menu"),
+          el("p", { class: "sub" }, "Pre-order, pay, and grab your token."),
+        ]),
+        refreshBtn,
       ]),
       // rush indicator injected by kitchen.js
       el("div", { id: "rush-mount" }),
@@ -172,6 +199,9 @@
 
     const gridMount = el("div", { id: "menu-grid-mount" });
 
+    // Pay Later due-soon warning (shown above the menu when a debt is active).
+    const plBanner = user ? PayLater.banner(user.id) : null;
+    if (plBanner) container.appendChild(plBanner);
     container.append(head, filterBar, gridMount);
 
     function renderFilterBar() {

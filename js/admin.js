@@ -154,6 +154,11 @@
     orders[i].cancelledAt = Date.now();
     Store.set("orders", orders);
     if (o.payMethod === "wallet") Wallet.topUp(o.userId, o.totalPaise);
+    // Cancelling a Pay Later order clears its outstanding debt.
+    if (o.payMethod === "later") {
+      const d = global.CE.PayLater.get(o.userId);
+      if (d && d.orderId === o.id) global.CE.PayLater.clear(o.userId);
+    }
     const menu = Store.get("menu", []);
     o.items.forEach((ci) => {
       const m = menu.find((x) => x.id === ci.id);
@@ -257,5 +262,79 @@
     renderMenuEditor(document.querySelector("#admin-mount"));
   }
 
-  global.CE.Admin = { renderOrders, renderMenuEditor };
+  // ---------- Pay Later debts ----------
+  function renderDebts(container) {
+    container.innerHTML = "";
+    const PayLater = global.CE.PayLater;
+
+    const head = el("div", { class: "section-head" }, [
+      el("div", {}, [
+        el("h1", { class: "display h1" }, "Pay Later debts"),
+        el("p", { class: "sub" }, "Students with an outstanding Pay Later balance."),
+      ]),
+    ]);
+    container.appendChild(head);
+
+    const debtors = Store.get("users", []).filter((u) => u.payLater);
+    if (!debtors.length) {
+      container.appendChild(el("div", { class: "empty card" }, [
+        el("div", { class: "em-title" }, "No active Pay Later debts"),
+        el("p", {}, "Everyone is settled up."),
+      ]));
+      return;
+    }
+
+    const wrap = el("div", { class: "table-wrap" });
+    const table = el("table", { class: "table" });
+    table.innerHTML = `
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Amount</th>
+          <th>Due date</th>
+          <th>Days left</th>
+          <th class="right">Actions</th>
+        </tr>
+      </thead>
+    `;
+    const tb = el("tbody");
+    debtors.forEach((u) => {
+      const d = u.payLater;
+      const days = PayLater.daysRemaining(u.id);
+      const overdue = days <= 0;
+      const tr = el("tr", {}, [
+        el("td", {}, [
+          el("div", { style: "font-weight:600;" }, u.name),
+          el("div", { class: "muted", style: "font-size: 12px;" }, `${u.roll} · Sec ${u.section}`),
+        ]),
+        el("td", { class: "num right" }, Money.fmt(d.amountPaise)),
+        el("td", {}, `${Fmt.date(d.dueAt)} · ${Fmt.clock(d.dueAt)}`),
+        el("td", {}, [
+          el("span", { class: `badge ${overdue ? "danger" : "warn"}` },
+            overdue ? "Overdue · locked" : `${days} day${days === 1 ? "" : "s"}`),
+        ]),
+        el("td", { class: "right" }, [
+          el("button", { class: "btn btn-secondary btn-sm", onClick: () => clearDebtByAdmin(u, container) }, "Mark paid"),
+        ]),
+      ]);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+  }
+
+  async function clearDebtByAdmin(u, container) {
+    const ok = await global.CE.UI.confirm(
+      `Mark ${u.name}'s Pay Later debt of ${Money.fmt(u.payLater.amountPaise)} as paid (cash at counter)?`,
+      { okLabel: "Mark paid" }
+    );
+    if (!ok) return;
+    global.CE.PayLater.clear(u.id);
+    global.CE.UI.Notif.add(u.id, "Pay Later debt cleared at the counter. Account unlocked.");
+    toast("Debt cleared", "ok");
+    renderDebts(container);
+  }
+
+  global.CE.Admin = { renderOrders, renderMenuEditor, renderDebts };
 })(window);

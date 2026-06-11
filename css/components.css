@@ -508,6 +508,53 @@
   margin: var(--s-4) 0;
 }
 
+/* ----- Pay Later: banner, checkout warning, lock screen ----- */
+.pl-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  margin-bottom: var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.pl-banner.overdue {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+.pl-banner-ico { font-size: 16px; line-height: 1; }
+
+/* Disabled payment option (e.g. Pay Later over the limit / debt outstanding). */
+.pay-opt:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pay-opt:disabled:hover { border-color: var(--line-strong); }
+
+.pl-warn {
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  font-size: var(--fs-sm);
+}
+
+.lock-screen {
+  text-align: center;
+  padding: var(--s-8) var(--s-5);
+}
+.lock-screen .lock-ico {
+  font-size: 48px;
+  line-height: 1;
+  margin-bottom: var(--s-3);
+}
+
 /* ----- skeleton (loading) ----- */
 .skel {
   background: linear-gradient(90deg, var(--surface-2) 0%, var(--line) 50%, var(--surface-2) 100%);

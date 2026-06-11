@@ -43,6 +43,7 @@
           <a href="#/dashboard" data-route="/dashboard">Dashboard</a>
           <a href="#/orders" data-route="/orders">Orders</a>
           <a href="#/menu" data-route="/menu">Menu & stock</a>
+          <a href="#/paylater" data-route="/paylater">Pay Later debts</a>
           <a href="#/kitchen" data-route="/kitchen">Kitchen board</a>
         </aside>
 
@@ -58,6 +59,7 @@
   <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/router.js"></script>
+  <script src="js/paylater.js"></script>
   <script src="js/wallet.js"></script>
   <script src="js/kitchen.js"></script>
   <script src="js/tokens.js"></script>
@@ -84,6 +86,7 @@
         "/dashboard": (c) => CE.Analytics.render(c),
         "/orders": (c) => CE.Admin.renderOrders(c),
         "/menu": (c) => CE.Admin.renderMenuEditor(c),
+        "/paylater": (c) => CE.Admin.renderDebts(c),
         "/kitchen": (c) => CE.Kitchen.renderBoard(c),
       });
 

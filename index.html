@@ -14,6 +14,39 @@
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/layout.css" />
+
+  <style>
+    /* Entrance animation played right after a successful sign-in. */
+    .login-anim {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      animation: ce-anim-bg 600ms ease both;
+    }
+    .login-anim .brand {
+      font-size: var(--fs-2xl, 1.75rem);
+      animation: ce-anim-rise 600ms cubic-bezier(0.22, 0.7, 0.2, 1) both;
+    }
+    .login-anim .brand-mark {
+      width: 40px;
+      height: 40px;
+      font-size: 22px;
+    }
+    @keyframes ce-anim-rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes ce-anim-bg {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .login-anim, .login-anim .brand { animation-duration: 1ms; }
+    }
+  </style>
 </head>
 <body>
   <main class="auth-shell">
@@ -33,7 +66,7 @@
       </div>
 
       <div class="stats-mini">
-        <div class="s">18<small>menu items</small></div>
+        <div class="s">29<small>menu items</small></div>
         <div class="s">4<small>categories</small></div>
         <div class="s">15m<small>pickup slots</small></div>
       </div>
@@ -120,10 +153,19 @@
           return;
         }
         CE.UI.toast(`Welcome, ${r.user.name}`, "ok", 1200);
-        setTimeout(() => {
+        playEntrance(() => {
           location.href = r.user.role === "admin" ? "admin.html" : "app.html";
-        }, 250);
+        });
       });
+
+      // Smooth fade + upward slide of the wordmark, then continue to the app.
+      function playEntrance(done) {
+        const overlay = document.createElement("div");
+        overlay.className = "login-anim";
+        overlay.innerHTML = `<div class="brand"><span class="brand-mark">C</span><span>CampusEats</span></div>`;
+        document.body.appendChild(overlay);
+        setTimeout(done, 600);
+      }
 
       document.getElementById("reset-demo").addEventListener("click", async (e) => {
         e.preventDefault();

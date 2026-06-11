@@ -58,6 +58,18 @@
     { id: "m_paneerroll",name: "Paneer Roll",        desc: "Grilled paneer wrap with mint mayo",        category: "snacks",    diet: "veg",    pricePaise: 7000,  dailyCap: 40, soldToday: 0, available: true },
     { id: "m_chickenroll", name: "Chicken Roll",     desc: "Grilled chicken wrap with onion masala",    category: "snacks",    diet: "nonveg", pricePaise: 8000,  dailyCap: 40, soldToday: 0, available: true },
 
+    // snacks — packaged
+    { id: "m_lays",      name: "Lays Chips",         desc: "Classic salted potato chips",               category: "snacks",    diet: "veg",    pricePaise: 2000,  dailyCap: 100, soldToday: 0, available: true },
+    { id: "m_kurkure",   name: "Kurkure",            desc: "Masala munch crunchy namkeen",              category: "snacks",    diet: "veg",    pricePaise: 2000,  dailyCap: 100, soldToday: 0, available: true },
+    { id: "m_parleg",    name: "Parle-G Biscuits",   desc: "Glucose biscuits, the classic tea-time bite", category: "snacks",  diet: "veg",    pricePaise: 1000,  dailyCap: 120, soldToday: 0, available: true },
+    { id: "m_dairymilk", name: "Dairy Milk",         desc: "Cadbury milk chocolate bar",                category: "snacks",    diet: "veg",    pricePaise: 4000,  dailyCap: 80, soldToday: 0, available: true },
+    { id: "m_kitkat",    name: "Kit Kat",            desc: "Crisp wafer fingers in milk chocolate",     category: "snacks",    diet: "veg",    pricePaise: 3000,  dailyCap: 80, soldToday: 0, available: true },
+    { id: "m_coke",      name: "Coca-Cola",          desc: "Chilled Coke, 300ml",                       category: "snacks",    diet: "veg",    pricePaise: 4000,  dailyCap: 90, soldToday: 0, available: true },
+    { id: "m_pepsi",     name: "Pepsi",              desc: "Chilled Pepsi, 300ml",                      category: "snacks",    diet: "veg",    pricePaise: 4000,  dailyCap: 90, soldToday: 0, available: true },
+    { id: "m_sprite",    name: "Sprite",             desc: "Chilled lemon-lime soda, 300ml",            category: "snacks",    diet: "veg",    pricePaise: 4000,  dailyCap: 90, soldToday: 0, available: true },
+    { id: "m_water",     name: "Water Bottle (500ml)", desc: "Packaged drinking water",                 category: "snacks",    diet: "veg",    pricePaise: 2000,  dailyCap: 150, soldToday: 0, available: true },
+    { id: "m_redbull",   name: "Red Bull",           desc: "Energy drink, 250ml can",                   category: "snacks",    diet: "veg",    pricePaise: 12500, dailyCap: 50, soldToday: 0, available: true },
+
     // drinks
     { id: "m_chai",      name: "Masala Chai",        desc: "Strong tea with cardamom & ginger",         category: "drinks",    diet: "veg",    pricePaise: 1500,  dailyCap: 150, soldToday: 0, available: true },
     { id: "m_filtercoff",name: "Filter Coffee",      desc: "South-Indian decoction with milk",          category: "drinks",    diet: "veg",    pricePaise: 2500,  dailyCap: 100, soldToday: 0, available: true },
@@ -94,10 +106,32 @@
         Store.set("notifs", []);
         Store.set("favorites", {});
         Store.set("meta", { lastResetDate: todayKey() });
-        return;
+      } else {
+        // Already seeded — just do the daily rollover check.
+        this.rolloverIfNewDay();
       }
-      // Already seeded — just do the daily rollover check.
-      this.rolloverIfNewDay();
+      // Every page load: scramble stock so the menu looks "in use" today.
+      this.randomizeStock();
+    },
+
+    // Randomize per-item stock + availability so each visit looks different.
+    // soldToday lands between 0 and 60% of dailyCap; 2–3 random items go offline.
+    randomizeStock() {
+      const menu = Store.get("menu", []);
+      if (!menu.length) return;
+      menu.forEach((m) => {
+        m.available = true;
+        m.soldToday = Math.floor(Math.random() * (m.dailyCap * 0.6));
+      });
+      // Pick 2–3 distinct items to mark unavailable (shuffle indices, take first N).
+      const n = 2 + Math.floor(Math.random() * 2); // 2 or 3
+      const idxs = menu.map((_, i) => i);
+      for (let i = idxs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+      }
+      idxs.slice(0, Math.min(n, menu.length)).forEach((i) => (menu[i].available = false));
+      Store.set("menu", menu);
     },
 
     // Roll soldToday back to 0 if the date changed, and expire stale tokens.
