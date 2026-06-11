@@ -1,0 +1,66 @@
+/* theme.css — Refectory palette, light + dark via [data-theme] */
+
+:root,
+[data-theme="light"] {
+  --bg: #F4F1EA;
+  --bg-2: #ECE7DB;
+  --surface: #FFFFFF;
+  --surface-2: #FBF9F4;
+  --ink: #1F2A30;
+  --ink-2: #2C3940;
+  --muted: #6B7480;
+  --line: #E5E1D8;
+  --line-strong: #D6D0C2;
+
+  --accent: #2F6F4E;        /* canteen-green */
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E2EFE7;
+  --accent-2: #B8552B;      /* burnt-copper, used sparingly */
+  --accent-2-soft: #F5E3D7;
+
+  --veg: #3A8A4E;
+  --nonveg: #B23A2E;
+  --egg: #C99A2A;
+
+  --warn: #B26B00;
+  --warn-soft: #FBEACB;
+  --danger: #B23A2E;
+  --danger-soft: #F4D7D3;
+  --ok: #2F6F4E;
+  --ok-soft: #DDEFE3;
+
+  --shadow-md: 0 6px 24px rgba(31, 42, 48, 0.10);
+  --shadow-lg: 0 16px 48px rgba(31, 42, 48, 0.18);
+}
+
+[data-theme="dark"] {
+  --bg: #11161A;
+  --bg-2: #161C21;
+  --surface: #191F24;
+  --surface-2: #1F262C;
+  --ink: #ECE7DC;
+  --ink-2: #D6D2C8;
+  --muted: #8A93A0;
+  --line: #2A323A;
+  --line-strong: #3A434B;
+
+  --accent: #3F8E66;
+  --accent-ink: #0C1115;
+  --accent-soft: #1E332A;
+  --accent-2: #D2774A;
+  --accent-2-soft: #3A2A21;
+
+  --veg: #5BB271;
+  --nonveg: #E07064;
+  --egg: #E2BC5C;
+
+  --warn: #E0A347;
+  --warn-soft: #3A2E1A;
+  --danger: #E07064;
+  --danger-soft: #3A201C;
+  --ok: #5BB271;
+  --ok-soft: #1E332A;
+
+  --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
+}

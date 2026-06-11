@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CampusEats — sign in</title>
+  <meta name="description" content="CampusEats: pre-order canteen meals, skip the queue with a QR token." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+  <main class="auth-shell">
+    <!-- Left panel: brand pitch -->
+    <section class="auth-art">
+      <div class="ribbon">CampusEats · v1.0</div>
+
+      <div class="col gap-5">
+        <div class="pitch">
+          Skip the queue.<br />
+          Pre-order, pay, and<br />
+          <em>show up at your slot.</em>
+        </div>
+        <p style="max-width: 36ch; color: color-mix(in srgb, var(--bg) 75%, transparent); line-height: 1.6;">
+          One token per order. Scan at the counter. No more hunting for change, no more shouting orders across a packed canteen.
+        </p>
+      </div>
+
+      <div class="stats-mini">
+        <div class="s">18<small>menu items</small></div>
+        <div class="s">4<small>categories</small></div>
+        <div class="s">15m<small>pickup slots</small></div>
+      </div>
+    </section>
+
+    <!-- Right panel: sign-in form -->
+    <section class="auth-form">
+      <div class="brand" style="margin-bottom: var(--s-6);">
+        <span class="brand-mark">C</span>
+        <span>CampusEats</span>
+      </div>
+      <h1>Sign in</h1>
+      <p class="lede">Use your roll number to continue.</p>
+
+      <div class="role-toggle">
+        <div class="seg" role="tablist" id="role-toggle">
+          <button class="active" data-role="student">Student</button>
+          <button data-role="admin">Canteen staff</button>
+        </div>
+      </div>
+
+      <form id="login-form" class="col gap-4" autocomplete="off">
+        <div class="field">
+          <label for="ident" id="ident-label">Roll number</label>
+          <input class="input" type="text" id="ident" required placeholder="e.g. 2520040121" />
+        </div>
+        <div class="field">
+          <label for="pin">PIN</label>
+          <input class="input" type="password" id="pin" required placeholder="••••" minlength="4" />
+        </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
+      </form>
+
+      <div class="divider"></div>
+
+      <div class="demo-creds">
+        <div><b>Student demo</b> · roll <b>2520040121</b> · PIN <b>1234</b></div>
+        <div><b>Admin demo</b> · roll <b>staff</b> · PIN <b>admin1234</b></div>
+      </div>
+
+      <p style="margin-top: var(--s-5); font-size: var(--fs-xs); color: var(--muted);">
+        Tip: data is stored in your browser. <button id="reset-demo" class="muted" style="text-decoration: underline; font-size: inherit;">Reset demo data</button>
+      </p>
+    </section>
+  </main>
+
+  <!-- Scripts -->
+  <script src="js/storage.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+
+  <script>
+    (function () {
+      // Seed on first run / roll over daily counters.
+      CE.Seed.ensure();
+      CE.UI.Theme.init();
+
+      // If already logged in, jump straight to the right shell.
+      const u = CE.Auth.currentUser();
+      if (u) {
+        location.href = u.role === "admin" ? "admin.html" : "app.html";
+        return;
+      }
+
+      let role = "student";
+      const toggle = document.getElementById("role-toggle");
+      toggle.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-role]");
+        if (!b) return;
+        role = b.dataset.role;
+        toggle.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+        document.getElementById("ident-label").textContent = role === "admin" ? "Staff ID" : "Roll number";
+        document.getElementById("ident").placeholder = role === "admin" ? "staff" : "e.g. 2520040121";
+      });
+
+      document.getElementById("login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const ident = document.getElementById("ident").value.trim();
+        const pin = document.getElementById("pin").value;
+        const r = CE.Auth.login(ident, pin, role);
+        if (!r.ok) {
+          CE.UI.toast(r.reason, "danger");
+          return;
+        }
+        CE.UI.toast(`Welcome, ${r.user.name}`, "ok", 1200);
+        setTimeout(() => {
+          location.href = r.user.role === "admin" ? "admin.html" : "app.html";
+        }, 250);
+      });
+
+      document.getElementById("reset-demo").addEventListener("click", async (e) => {
+        e.preventDefault();
+        const ok = await CE.UI.confirm("Wipe all CampusEats demo data from this browser?", { okLabel: "Reset", danger: true });
+        if (!ok) return;
+        CE.Seed.resetAll();
+        CE.UI.toast("Demo data reset", "ok");
+      });
+    })();
+  </script>
+</body>
+</html>
