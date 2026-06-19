@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CampusEats — sign in</title>
+  <title>CampusEats — skip the queue, order ahead</title>
   <meta name="description" content="CampusEats: pre-order canteen meals, skip the queue with a QR token." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -46,10 +46,227 @@
     @media (prefers-reduced-motion: reduce) {
       .login-anim, .login-anim .brand { animation-duration: 1ms; }
     }
+
+    /* ---------- landing / hero ---------- */
+    html { scroll-behavior: smooth; }
+
+    .landing {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+    }
+    /* warm, subtle glow echoing the auth-art panel */
+    .landing::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 78% 12%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--accent-2) 12%, transparent) 0%, transparent 46%);
+      pointer-events: none;
+    }
+    .landing > * { position: relative; }
+
+    .landing-nav {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: var(--s-5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s-4);
+    }
+    .landing-nav .brand { font-size: var(--fs-lg); }
+
+    .landing-hero {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: var(--s-7) var(--s-5) var(--s-6);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--s-4);
+    }
+    .landing-hero .brand-mark {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--r-lg);
+      font-size: 34px;
+      box-shadow: var(--shadow-md);
+    }
+    .landing-title {
+      font-family: var(--ff-display);
+      font-weight: 600;
+      font-size: var(--fs-3xl);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .landing-tagline {
+      font-family: var(--ff-display);
+      font-style: italic;
+      font-size: var(--fs-xl);
+      font-weight: 400;
+      color: var(--accent);
+    }
+    .landing-sub {
+      max-width: 44ch;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .landing-hero .cta { margin-top: var(--s-2); }
+
+    /* feature highlights */
+    .landing-features {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: var(--s-4) var(--s-5) var(--s-7);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--s-4);
+    }
+    .feature {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: var(--s-5);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-2);
+      transition: border-color var(--t-base), transform var(--t-base), box-shadow var(--t-base);
+    }
+    .feature:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .feature .ico {
+      width: 44px; height: 44px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: var(--r-md);
+      background: var(--accent-soft);
+      font-size: 22px;
+      margin-bottom: var(--s-2);
+    }
+    .feature h3 {
+      font-family: var(--ff-display);
+      font-weight: 500;
+      font-size: var(--fs-md);
+    }
+    .feature p { color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; }
+
+    /* rush-hour stats band */
+    .landing-stats {
+      background: var(--ink);
+      color: var(--bg);
+    }
+    .landing-stats-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: var(--s-6) var(--s-5);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--s-5);
+      text-align: center;
+    }
+    .landing-stats .stat-num {
+      font-family: var(--ff-display);
+      font-weight: 600;
+      font-size: var(--fs-2xl);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .landing-stats .stat-lbl {
+      display: block;
+      margin-top: var(--s-2);
+      font-size: var(--fs-xs);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--bg) 62%, transparent);
+    }
+
+    /* shared entrance reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 600ms ease, transform 600ms cubic-bezier(0.22, 0.7, 0.2, 1);
+    }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* anchor offset so the form isn't flush to the top edge after scroll */
+    #signin { scroll-margin-top: var(--s-4); }
+
+    @media (max-width: 720px) {
+      .landing-features { grid-template-columns: 1fr; }
+      .landing-stats-inner { grid-template-columns: 1fr; gap: var(--s-4); }
+      .landing-title { font-size: var(--fs-2xl); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
   </style>
 </head>
 <body>
-  <main class="auth-shell">
+  <!-- ===== Landing / hero (shown first) ===== -->
+  <header class="landing">
+    <nav class="landing-nav">
+      <span class="brand">
+        <span class="brand-mark">C</span>
+        <span>CampusEats</span>
+      </span>
+      <a href="#signin" class="btn btn-secondary btn-sm" data-scroll>Sign in</a>
+    </nav>
+
+    <div class="landing-hero">
+      <span class="brand-mark reveal">C</span>
+      <h1 class="landing-title reveal">CampusEats</h1>
+      <p class="landing-tagline reveal">Skip the queue. Order ahead.</p>
+      <p class="landing-sub reveal">
+        Pre-order canteen meals from your phone, pick up with a QR token, and
+        never wait in a lunch-rush line again.
+      </p>
+      <button class="btn btn-primary btn-lg cta reveal" id="get-started" data-scroll>Get Started</button>
+    </div>
+
+    <div class="landing-features">
+      <div class="feature reveal">
+        <span class="ico">🍱</span>
+        <h3>Pre-order meals</h3>
+        <p>Browse the menu, build your order, and reserve a pickup slot before you even leave class.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="ico">📱</span>
+        <h3>QR token pickup</h3>
+        <p>Every order gets a unique QR token. Scan it at the counter, grab your food, and go.</p>
+      </div>
+      <div class="feature reveal">
+        <span class="ico">💳</span>
+        <h3>Pay Later</h3>
+        <p>Short on balance? Add it to your tab and settle up later — no more hunting for change.</p>
+      </div>
+    </div>
+
+    <div class="landing-stats">
+      <div class="landing-stats-inner">
+        <div class="reveal">
+          <span class="stat-num">500+</span>
+          <span class="stat-lbl">orders today</span>
+        </div>
+        <div class="reveal">
+          <span class="stat-num">18</span>
+          <span class="stat-lbl">colleges</span>
+        </div>
+        <div class="reveal">
+          <span class="stat-num">2 min</span>
+          <span class="stat-lbl">avg wait</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-shell" id="signin">
     <!-- Left panel: brand pitch -->
     <section class="auth-art">
       <div class="ribbon">CampusEats · v1.0</div>
@@ -173,6 +390,38 @@
         if (!ok) return;
         CE.Seed.resetAll();
         CE.UI.toast("Demo data reset", "ok");
+      });
+
+      // ----- landing: subtle staggered entrance as sections scroll into view -----
+      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const reveals = Array.from(document.querySelectorAll(".reveal"));
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        reveals.forEach((el) => el.classList.add("in"));
+      } else {
+        const io = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            // stagger siblings within the same row for a gentle cascade
+            const el = entry.target;
+            const peers = Array.from(el.parentElement.querySelectorAll(".reveal"));
+            el.style.transitionDelay = Math.max(0, peers.indexOf(el)) * 80 + "ms";
+            el.classList.add("in");
+            obs.unobserve(el);
+          });
+        }, { threshold: 0.15 });
+        reveals.forEach((el) => io.observe(el));
+      }
+
+      // Get Started / "Sign in" link: smooth-scroll to the form, then focus it.
+      document.querySelectorAll("[data-scroll]").forEach((el) => {
+        el.addEventListener("click", (e) => {
+          e.preventDefault();
+          const form = document.getElementById("signin");
+          form.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+          const ident = document.getElementById("ident");
+          // wait for the scroll to settle before pulling focus (avoids a jump-back)
+          setTimeout(() => ident.focus({ preventScroll: true }), reduceMotion ? 0 : 500);
+        });
       });
     })();
   </script>
